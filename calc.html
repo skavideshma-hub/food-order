@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Step-by-Step Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#f6d365;
+    --bg2:#fda085;
+    --card:#ffffff;
+    --accent1:#6a11cb;
+    --accent2:#2575fc;
+    --muted:#6b6b6b;
+    --glass: rgba(255,255,255,0.7);
+  }
+  *{box-sizing:border-box;font-family:'Poppins',sans-serif}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: linear-gradient(135deg,var(--bg1),var(--bg2));
+    padding:28px;
+  }
+
+  .app {
+    width:100%;
+    max-width:980px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.95));
+    border-radius:18px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    gap:18px;
+    padding:18px;
+    align-items:start;
+  }
+
+  /* Left: calculator */
+  .calc {
+    padding:18px;
+  }
+
+  .title {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:10px;
+  }
+  .logo {
+    width:52px;height:52px;border-radius:12px;
+    background: linear-gradient(135deg,var(--accent1),var(--accent2));
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:700;
+    box-shadow: 0 6px 18px rgba(37,117,252,0.18);
+    font-size:18px;
+  }
+  h1 { font-size:1.2rem; margin:0; color:#333;}
+  p.small {margin:0;color:var(--muted);font-size:0.9rem}
+
+  .screen {
+    margin-top:16px;
+    background: linear-gradient(180deg,#fbfbfe,#fff);
+    border: 1px solid rgba(0,0,0,0.04);
+    border-radius:12px;
+    padding:14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+
+  .expression {
+    font-size:1.05rem;
+    color:#333;
+    min-height:28px;
+    word-break:break-all;
+    text-align:right;
+    margin-bottom:6px;
+  }
+  .result {
+    font-size:1.6rem;
+    color:var(--accent1);
+    text-align:right;
+    font-weight:700;
+    min-height:34px;
+  }
+  .tiny {
+    color:var(--muted);
+    font-size:0.85rem;
+    text-align:right;
+    margin-top:6px;
+  }
+
+  /* keypad */
+  .keys {
+    margin-top:14px;
+    display:grid;
+    grid-template-columns: repeat(4,1fr);
+    gap:10px;
+  }
+
+  button.key {
+    padding:14px;
+    font-size:1.05rem;
+    border-radius:10px;
+    border: none;
+    cursor:pointer;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+    transition: transform .08s ease, box-shadow .08s;
+    background: linear-gradient(180deg, var(--glass), rgba(0,0,0,0.02));
+  }
+  button.key:active { transform: translateY(2px) }
+
+  .key.operator {
+    background: linear-gradient(90deg,var(--accent1),var(--accent2));
+    color: white;
+    font-weight:600;
+  }
+  .key.equal {
+    grid-column: span 2;
+    background: linear-gradient(90deg,#ff7a18,#af002d);
+    color:white;font-weight:700;
+  }
+  .key.clear { background: linear-gradient(90deg,#ffbaba,#ffd6a5); }
+  .key.secondary { background: linear-gradient(90deg,#e6f0ff,#ffffff); }
+
+  /* Right: steps & history */
+  .panel {
+    padding:14px;
+    background: linear-gradient(180deg,#ffffff,#fbfbff);
+    border-radius:12px;
+    border: 1px solid rgba(0,0,0,0.04);
+  }
+
+  .panel h2 { margin:0 0 8px 0; font-size:1rem; color:#222}
+  .panel p.sub { margin:0 0 12px 0; color:var(--muted); font-size:0.9rem }
+
+  .steps {
+    max-height:430px;
+    overflow:auto;
+    padding-right:6px;
+  }
+
+  .step {
+    background: linear-gradient(90deg,#f7f9ff,#ffffff);
+    border-radius:10px;
+    padding:10px;
+    margin-bottom:10px;
+    border-left:4px solid rgba(37,117,252,0.18);
+  }
+  .step .op { font-weight:600; color:#333; margin-bottom:6px }
+  .step .detail { color:var(--muted); font-size:0.9rem; word-break:break-word }
+
+  .history-list { margin-top:10px; display:flex;flex-direction:column; gap:8px; }
+  .history-item { padding:8px;border-radius:8px;background:linear-gradient(180deg,#fff,#f4fbff); cursor:pointer; border:1px solid rgba(37,117,252,0.06) }
+  .history-item small { color:var(--muted) }
+
+  /* responsive */
+  @media(max-width:880px){
+    .app { grid-template-columns: 1fr; }
+    .panel { order: -1; margin-bottom:8px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="calc">
+      <div class="title">
+        <div class="logo">Calc</div>
+        <div>
+          <h1>Step-by-Step Calculator</h1>
+          <p class="small">Supports + − × ÷ % and parentheses. See exactly how calculation proceeds.</p>
+        </div>
+      </div>
+
+      <div class="screen" aria-live="polite">
+        <div id="expr" class="expression">0</div>
+        <div id="res" class="result">0</div>
+        <div id="hint" class="tiny">Type or click buttons. Press Enter to evaluate.</div>
+      </div>
+
+      <div class="keys" id="keys" role="toolbar" aria-label="Calculator keys">
+        <button class="key clear" data-key="C">C</button>
+        <button class="key secondary" data-key="(">(</button>
+        <button class="key secondary" data-key=")">)</button>
+        <button class="key operator" data-key="/">÷</button>
+
+        <button class="key" data-key="7">7</button>
+        <button class="key" data-key="8">8</button>
+        <button class="key" data-key="9">9</button>
+        <button class="key operator" data-key="*">×</button>
+
+        <button class="key" data-key="4">4</button>
+        <button class="key" data-key="5">5</button>
+        <button class="key" data-key="6">6</button>
+        <button class="key operator" data-key="-">−</button>
+
+        <button class="key" data-key="1">1</button>
+        <button class="key" data-key="2">2</button>
+        <button class="key" data-key="3">3</button>
+        <button class="key operator" data-key="+">+</button>
+
+        <button class="key" data-key="0">0</button>
+        <button class="key" data-key=".">.</button>
+        <button class="key" data-key="%">%</button>
+        <button class="key equal" data-key="=">=</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Calculation Steps</h2>
+      <p class="sub">Each operation performed while evaluating the expression is recorded below.</p>
+
+      <div id="steps" class="steps" aria-live="polite"></div>
+
+      <h2 style="margin-top:12px">History</h2>
+      <p class="sub">Tap a one to reload expression.</p>
+      <div id="history" class="history-list"></div>
+    </div>
+  </div>
+
+<script>
+/*
+  Calculator with step-by-step explanation:
+  - Tokenize expression
+  - Convert to RPN (shunting-yard)
+  - Evaluate RPN and record each computation step
+  - Basic safety: only math tokens allowed
+*/
+
+const exprEl = document.getElementById('expr');
+const resEl = document.getElementById('res');
+const stepsEl = document.getElementById('steps');
+const historyEl = document.getElementById('history');
+const keys = document.getElementById('keys');
+
+let expression = '';
+let history = JSON.parse(localStorage.getItem('calc_history_v1')) || [];
+
+function updateDisplay(){
+  exprEl.textContent = expression || '0';
+  resEl.textContent = '—';
+  stepsEl.innerHTML = '';
+  renderHistory();
+}
+
+function pushHistory(item){
+  history.unshift(item);
+  history = history.slice(0,12);
+  localStorage.setItem('calc_history_v1', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory(){
+  historyEl.innerHTML = '';
+  history.forEach(h=>{
+    const div = document.createElement('div');
+    div.className='history-item';
+    div.innerHTML = `<div><strong>${h.expr}</strong></div><small> = ${h.result}</small>`;
+    div.addEventListener('click', ()=> {
+      expression = h.expr;
+      updateDisplay();
+    });
+    historyEl.appendChild(div);
+  });
+}
+
+
+// Utilities
+function isDigit(ch){ return /[0-9]/.test(ch); }
+function isOperator(ch){ return ['+','-','*','/','%'].includes(ch); }
+function precedence(op){
+  if(op==='+'||op==='-') return 1;
+  if(op==='*'||op==='/'||op==='%') return 2;
+  return 0;
+}
+function formatNumber(n){
+  if(!isFinite(n)) return String(n);
+  let s = Number(n).toString();
+  // avoid scientific notation for typical results; limit to 10 decimal places
+  if(s.includes('e')) s = n.toFixed(10);
+  if(s.indexOf('.')>=0){
+    s = s.replace(/(?:\.0+|(\.\d+?)0+)$/,'$1'); // trim trailing zeros
+  }
+  return s;
+}
+
+// Tokenizer: returns array of tokens (numbers, operators, parentheses)
+function tokenize(expr){
+  const tokens=[];
+  let i=0;
+  while(i<expr.length){
+    const ch=expr[i];
+    if(ch===' ') { i++; continue; }
+    if(isDigit(ch) || ch === '.'){
+      let j=i+1;
+      while(j<expr.length && (isDigit(expr[j])|| expr[j]==='.')) j++;
+      tokens.push(expr.slice(i,j));
+      i=j; continue;
+    }
+    if(isOperator(ch) || ch==='(' || ch===')'){
+      tokens.push(ch); i++; continue;
+    }
+    // unknown char -> throw
+    throw new Error('Invalid character: ' + ch);
+  }
+  return tokens;
+}
+
+// Shunting-yard -> RPN
+function toRPN(tokens){
+  const output=[];
+  const ops=[];
+  for(let t of tokens){
+    if(!isNaN(t)) { output.push(t); continue; }
+    if(isOperator(t)){
+      while(ops.length && isOperator(ops[ops.length-1]) &&
+            ((precedence(ops[ops.length-1]) > precedence(t)) ||
+             (precedence(ops[ops.length-1]) === precedence(t))) ){
+        output.push(ops.pop());
+      }
+      ops.push(t);
+    } else if(t === '('){
+      ops.push(t);
+    } else if(t === ')'){
+      while(ops.length && ops[ops.length-1] !== '('){
+        output.push(ops.pop());
+      }
+      if(ops.length===0 || ops[ops.length-1] !== '(') throw new Error('Mismatched parentheses');
+      ops.pop(); // pop '('
+    }
+  }
+  while(ops.length){
+    const op=ops.pop();
+    if(op==='(' || op===')') throw new Error('Mismatched parentheses');
+    output.push(op);
+  }
+  return output;
+}
+
+// Evaluate RPN and record steps
+function evalRPNWithSteps(rpn){
+  const stack = [];
+  const steps = [];
+  for(let token of rpn){
+    if(!isNaN(token)){
+      stack.push(Number(token));
+    } else if(isOperator(token)){
+      if(stack.length < 2) throw new Error('Invalid expression');
+      const b = stack.pop();
+      const a = stack.pop();
+      let result;
+      switch(token){
+        case '+': result = a + b; break;
+        case '-': result = a - b; break;
+        case '*': result = a * b; break;
+        case '/': result = b === 0 ? Infinity : a / b; break;
+        case '%': result = a % b; break;
+        default: throw new Error('Unknown op ' + token);
+      }
+      // record step
+      steps.push({
+        op: token,
+        a: a,
+        b: b,
+        result: result
+      });
+      stack.push(result);
+    } else {
+      throw new Error('Unknown token: ' + token);
+    }
+  }
+  if(stack.length !== 1) throw new Error('Invalid expression at end');
+  return { result: stack[0], steps };
+}
+
+// Main evaluate function: returns steps and final result
+function evaluateExpression(expr){
+  // sanitize: allow digits, parentheses, ., operators, spaces
+  if(!/^[0-9+\-*/%().\s]*$/.test(expr)) throw new Error('Expression contains invalid characters.');
+  const tokens = tokenize(expr);
+  const rpn = toRPN(tokens);
+  const evaluation = evalRPNWithSteps(rpn);
+  return { rpn, ...evaluation };
+}
+
+// render steps
+function renderSteps(stepRecords, final){
+  stepsEl.innerHTML = '';
+  if(stepRecords.length === 0){
+    const el = document.createElement('div');
+    el.className='step';
+    el.innerHTML = `<div class="op">No operations (single number)</div>
+                    <div class="detail">Result: ${formatNumber(final)}</div>`;
+    stepsEl.appendChild(el);
+    return;
+  }
+  stepRecords.forEach((s, idx) => {
+    const el = document.createElement('div');
+    el.className='step';
+    const opMap = {'+':'Add','-':'Subtract','*':'Multiply','/':'Divide','%':'Modulo'};
+    el.innerHTML = `<div class="op">${idx+1}. ${opMap[s.op] || s.op} — compute ${formatNumber(s.a)} ${s.op} ${formatNumber(s.b)}</div>
+                    <div class="detail">=> ${formatNumber(s.result)}</div>`;
+    stepsEl.appendChild(el);
+  });
+  // final summary
+  const finalEl = document.createElement('div');
+  finalEl.className='step';
+  finalEl.style.borderLeft = '4px solid rgba(250,120,50,0.18)';
+  finalEl.innerHTML = `<div class="op">Final Result</div><div class="detail"><strong>${formatNumber(final)}</strong></div>`;
+  stepsEl.appendChild(finalEl);
+}
+
+// handle key presses and buttons
+keys.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-key]');
+  if(!btn) return;
+  const key = btn.getAttribute('data-key');
+  handleKey(key);
+});
+
+document.addEventListener('keydown',(e)=>{
+  // map keyboard keys
+  if(e.key === 'Enter') { e.preventDefault(); handleKey('='); return; }
+  if(e.key === 'Backspace') { e.preventDefault(); expression = expression.slice(0,-1); updateDisplay(); return; }
+  if(e.key === 'Escape') { expression=''; updateDisplay(); return; }
+  const allowed = '0123456789+-*/().%';
+  if(allowed.includes(e.key)){
+    expression += e.key;
+    updateDisplay();
+  }
+});
+
+// component: handle specific calculator keys
+function handleKey(key){
+  if(key === 'C'){
+    expression = '';
+    updateDisplay();
+    return;
+  }
+  if(key === '='){
+    if(!expression.trim()) return;
+    try{
+      const evaluated = evaluateExpression(expression);
+      const res = evaluated.result;
+      renderSteps(evaluated.steps, res);
+      resEl.textContent = formatNumber(res);
+      pushHistory({ expr: expression, result: formatNumber(res) });
+    } catch(err){
+      stepsEl.innerHTML = `<div class="step"><div class="op">Error</div><div class="detail">${err.message}</div></div>`;
+      resEl.textContent = 'Error';
+    }
+    return;
+  }
+  // append key to expression (map * and / symbol visuals to internal tokens)
+  expression += key;
+  updateDisplay();
+}
+
+// initialize
+updateDisplay();
+
+// small helpful examples in history if empty
+if(history.length===0){
+  const examples = [
+    {expr:'12+7*3', result:'33'},
+    {expr:'(10+2)*5/3', result:'20'},
+    {expr:'100-45%*2', result:'10'} // note: percent here treated as modulo operator; user should use parentheses for percent logic.
+  ];
+  history = examples;
+  localStorage.setItem('calc_history_v1', JSON.stringify(history));
+  renderHistory();
+}
+</script>
+</body>
+</html>
